@@ -313,11 +313,7 @@ class BlueSkyShortcuts {
                     }
                 });
         } else {
-            setTimeout(() => {
-                this.selectNearestVisiblePost().catch(error => {
-                    this.logger.error('Failed to select nearest post', error);
-                });
-            }, 50);
+            setTimeout(() => this.selectNearestVisiblePost(), 50);
         }
     }
 
@@ -379,11 +375,28 @@ class BlueSkyShortcuts {
     navigatePosts(direction) {
         if (this.photoNavPending || DOMUtils.isLightboxOpen()) {
             this.moveToPhotoPost(direction);
+        } else if (this.reselectIfScrolledAway()) {
+            return;
         } else if (direction > 0) {
             this.moveToNextPost();
         } else {
             this.moveToPreviousPost();
         }
+    }
+
+    /**
+     * If the user scrolled away from the selected post, select
+     * the post nearest the placement line so navigation and post
+     * actions never act on a post the user can't see.
+     * @returns {boolean} Whether a post was reselected
+     */
+    reselectIfScrolledAway() {
+        const { currentPost } = this.appState.state;
+        if (!currentPost || (DOMUtils.isValidElement(currentPost) && DOMUtils.isInViewport(currentPost))) {
+            return false;
+        }
+
+        return this.selectNearestVisiblePost({ behavior: 'instant' }) !== null;
     }
 
     moveToNextPost() {
@@ -452,7 +465,7 @@ class BlueSkyShortcuts {
         }
     }
 
-    async selectNearestVisiblePost() {
+    selectNearestVisiblePost(scrollOptions = { skipScroll: true }) {
         try {
             const visiblePosts = DOMUtils.findVisiblePosts();
             if (!visiblePosts.length) {
@@ -469,7 +482,7 @@ class BlueSkyShortcuts {
                     currentLinkIndex: -1
                 });
 
-                DOMUtils.safelyScrollIntoView(targetPost, { skipScroll: true });
+                DOMUtils.safelyScrollIntoView(targetPost, scrollOptions);
                 return targetPost;
             }
         } catch (error) {
@@ -480,6 +493,7 @@ class BlueSkyShortcuts {
     }
 
     likePost() {
+        if (this.reselectIfScrolledAway()) return;
         const { currentPost } = this.appState.state;
         if (!currentPost) return;
 
@@ -488,6 +502,7 @@ class BlueSkyShortcuts {
     }
 
     replyToPost() {
+        if (this.reselectIfScrolledAway()) return;
         const { currentPost } = this.appState.state;
         if (!currentPost) return;
 
@@ -496,6 +511,7 @@ class BlueSkyShortcuts {
     }
 
     repostPost(event) {
+        if (this.reselectIfScrolledAway()) return;
         const { currentPost } = this.appState.state;
         if (!currentPost) return;
 
@@ -525,6 +541,7 @@ class BlueSkyShortcuts {
     }
 
     savePost() {
+        if (this.reselectIfScrolledAway()) return;
         const { currentPost } = this.appState.state;
         if (!currentPost) return;
 
@@ -566,6 +583,7 @@ class BlueSkyShortcuts {
     followUser() {
         if (!window.location.pathname.startsWith('/search')) return;
         if (DOMUtils.getActiveTabText() !== 'People') return;
+        if (this.reselectIfScrolledAway()) return;
 
         const { currentPost } = this.appState.state;
         if (!currentPost) return;
@@ -618,6 +636,7 @@ class BlueSkyShortcuts {
     }
 
     cycleLink(event) {
+        if (this.reselectIfScrolledAway()) return;
         const { currentPost, currentLinkIndex } = this.appState.state;
         if (!currentPost ||!DOMUtils.isValidElement(currentPost)) return;
 
@@ -729,6 +748,7 @@ class BlueSkyShortcuts {
     }
 
     openPost() {
+        if (this.reselectIfScrolledAway()) return;
         if (this.handleHighlightedLink()) {
             return;
         }
@@ -798,6 +818,7 @@ class BlueSkyShortcuts {
         }
 
         if (DOMUtils.isDialogOpen()) return;
+        if (this.reselectIfScrolledAway()) return;
 
         const { currentPost } = this.appState.state;
         if (!currentPost) return;
@@ -972,11 +993,7 @@ class BlueSkyShortcuts {
 
                             this.handleNavigation(AppState.getCurrentPath(), true);
 
-                            setTimeout(() => {
-                                this.selectNearestVisiblePost().catch(error => {
-                                    this.logger.error('Failed to select post after account switch', error);
-                                });
-                            }, 150);
+                            setTimeout(() => this.selectNearestVisiblePost(), 150);
                         }, 250);
                     } else {
                         this.logger.error('Target account not in dropdown, using first available');
@@ -1000,6 +1017,7 @@ class BlueSkyShortcuts {
     }
 
     goUserProfile() {
+        if (this.reselectIfScrolledAway()) return;
         const { currentPost } = this.appState.state;
 
         try {
@@ -1023,6 +1041,7 @@ class BlueSkyShortcuts {
     }
 
     async handleOptionsAction(actionType, testId) {
+        if (this.reselectIfScrolledAway()) return;
         const { currentPost } = this.appState.state;
 
         if (!currentPost) {

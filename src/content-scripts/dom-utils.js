@@ -101,18 +101,6 @@ export default class DOMUtils {
         return activeTab?.textContent?.trim() || '';
     }
 
-    static findClosestVisiblePost(visiblePosts, scrollY) {
-        if (visiblePosts.length === 0) {
-            return null
-        }
-        
-        return visiblePosts.reduce((closest, post) => {
-            const postTop = post.getBoundingClientRect().top + scrollY;
-            const closestTop = closest.getBoundingClientRect().top + scrollY;
-            return Math.abs(postTop - scrollY) < Math.abs(closestTop - scrollY) ? post : closest;
-        });
-    }
-
     /**
      * Fully deselect any highlighted post: remove the highlight class, detach the
      * Enter handler, drop any temporary tabindex, and blur the element.
@@ -249,6 +237,11 @@ export default class DOMUtils {
             return Math.abs(postRect.top - currentRect.top) < Math.abs(closestRect.top - currentRect.top)
                 ? post : closest;
         });
+    }
+
+    static isInViewport(element) {
+        const rect = element.getBoundingClientRect();
+        return rect.bottom > DOMUtils.getHeaderOffset() && rect.top < window.innerHeight;
     }
 
     static isValidElement(element) {
